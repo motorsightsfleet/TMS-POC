@@ -1,0 +1,155 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;750&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Forest Green (Primary) Palette */
+  --color-primary: #1F7A2E;
+  --color-primary-50: #f0fdf4;
+  --color-primary-100: #dcfce7;
+  --color-primary-200: #bbf7d0;
+  --color-primary-300: #86efac;
+  --color-primary-400: #4ade80;
+  --color-primary-500: #1F7A2E;
+  --color-primary-600: #196125;
+  --color-primary-700: #14501e;
+  --color-primary-800: #0f3d17;
+  --color-primary-900: #0a290f;
+  --color-primary-950: #051407;
+
+  /* Redefine emerald to match Primary Forest Green */
+  --color-emerald-50: #f0fdf4;
+  --color-emerald-100: #dcfce7;
+  --color-emerald-200: #bbf7d0;
+  --color-emerald-300: #86efac;
+  --color-emerald-400: #4ade80;
+  --color-emerald-500: #1F7A2E;
+  --color-emerald-600: #196125;
+  --color-emerald-700: #14501e;
+  --color-emerald-800: #0f3d17;
+  --color-emerald-900: #0a290f;
+  --color-emerald-950: #051407;
+
+  /* Lime Green (Accent) Palette */
+  --color-accent: #8BC34A;
+  --color-accent-50: #f7fee7;
+  --color-accent-100: #ecfccb;
+  --color-accent-200: #d9f99d;
+  --color-accent-300: #bef264;
+  --color-accent-400: #a3e635;
+  --color-accent-500: #8BC34A;
+  --color-accent-600: #7cb342;
+  --color-accent-700: #689f38;
+  --color-accent-800: #558b2f;
+  --color-accent-900: #33691e;
+  --color-accent-950: #1b5e20;
+
+  /* Redefine amber selector accents to Lime Green */
+  --color-amber-50: #f7fee7;
+  --color-amber-100: #ecfccb;
+  --color-amber-200: #d9f99d;
+  --color-amber-300: #bef264;
+  --color-amber-400: #a3e635;
+  --color-amber-500: #8BC34A;
+  --color-amber-600: #7cb342;
+  --color-amber-700: #689f38;
+  --color-amber-800: #558b2f;
+  --color-amber-900: #33691e;
+  --color-amber-950: #1b5e20;
+
+  /* Charcoal (Secondary) Palette */
+  --color-secondary: #2E2E2E;
+  --color-secondary-50: #f5f5f5;
+  --color-secondary-100: #e5e5e5;
+  --color-secondary-200: #cccccc;
+  --color-secondary-300: #999999;
+  --color-secondary-400: #666666;
+  --color-secondary-500: #2E2E2E;
+  --color-secondary-600: #242424;
+  --color-secondary-700: #1b1b1b;
+  --color-secondary-800: #121212;
+  --color-secondary-900: #0a0a0a;
+  --color-secondary-950: #050505;
+
+  /* Map Charcoal palette to layout slate frames */
+  --color-slate-800: #3E3E3E;
+  --color-slate-900: #2E2E2E;
+  --color-slate-950: #1C1C1C;
+
+  /* Map Background comfort palette to soft whites */
+  --color-slate-50: #F8F9FA;
+  --color-slate-100: #F1F3F5;
+  --color-slate-200: #E9ECEF;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--color-slate-50);
+  color: #1a1a1a;
+}
+
+/* Custom styles for professional scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Optimized Print Media styles for PDF / Printer Mode (Optimasi Mode Ekspor / Cetak PDF Laporan) */
+@media print {
+  body {
+    background: white !important;
+    color: black !important;
+  }
+  
+  /* Hide typical non-printable elements completely */
+  #tms-sidebar,
+  #tms-header,
+  header,
+  .print\:hidden,
+  button,
+  .btn,
+  input,
+  select,
+  ::-webkit-scrollbar {
+    display: none !important;
+  }
+  
+  /* Unset absolute positioning, parent scroll frames and restrict sizing */
+  #tms-content-wrapper,
+  main,
+  #root,
+  body,
+  html {
+    height: auto !important;
+    overflow: visible !important;
+    position: static !important;
+    background: transparent !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  /* Target specifically our print preview sheet wrapper to be full page with no shadows */
+  #print-sheet-component {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    position: relative !important;
+  }
+}

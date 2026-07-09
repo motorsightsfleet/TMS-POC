@@ -1,0 +1,156 @@
+<?php
+/**
+ * PHP Secure Image Uploader for Tyre Management System (Hostinger Link)
+ * 
+ * Cara Penggunaan:
+ * 1. Unggah file ini ke root folder website Hostinger Anda (biasanya di dalam folder 'public_html').
+ *    Misal: public_html/upload.php atau public_html/tms/upload.php
+ * 2. Pastikan folder 'uploads/' di samping file ini memiliki izin tulis (write permissions, CHMOD 755).
+ *    Script ini akan otomatis membuat folder tersebut jika belum ada.
+ * 3. Masukkan URL endpoint lengkap (contoh: https://vbsystem.net/upload.php) di panel pengaturan aplikasi ini.
+ * 4. Atur Token Keamanan (Secret Key) agar sama antara script PHP ini dan di aplikasi.
+ */
+
+// 1. Izinkan Akses Lintas Asal (CORS) - memotong pembatasan browser agar bisa diunggah langsung dari aplikasi ini
+header("Access-Control-Allow-Origin: *");
+header("Access-Control-Allow-Methods: POST, GET, OPTIONS");
+header("Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With, X-Upload-Secret");
+header("Content-Type: application/json; charset=UTF-8");
+
+// Tangani permintaan preflight OPTIONS dari browser
+if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+    http_response_code(200);
+    exit();
+}
+
+// Hanya izinkan metode permintaan POST
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    echo json_encode([
+        "success" => false, 
+        "error" => "Hanya menerima metode POST. Silakan unggah berkas melalui form aplikasi."
+    ]);
+    exit();
+}
+
+// 2. Kode Keamanan Handshake (Secret Token)
+// Ubah token di bawah ini untuk mengamankan server Anda dari akses tidak dikenal.
+// Pastikan nilainya sama dengan "Secret Key" yang Anda masukkan di panel aplikasi.
+$expectedSecret = "vbsystem_photo_secret_2026"; 
+
+$headers = getallheaders();
+$receivedSecret = "";
+
+if (isset($headers['X-Upload-Secret'])) {
+    $receivedSecret = $headers['X-Upload-Secret'];
+} else if (isset($_POST['secret'])) {
+    $receivedSecret = $_POST['secret'];
+} else if (isset($_GET['secret'])) {
+    $receivedSecret = $_GET['secret'];
+}
+
+if (empty($receivedSecret) || $receivedSecret !== $expectedSecret) {
+    http_response_code(403);
+    echo json_encode([
+        "success" => false, 
+        "error" => "Akses Ditolak: Kode keamanan handshake tidak cocok atau tidak terkirim."
+    ]);
+    exit();
+}
+
+// 3. Konfigurasi Folder & Validasi Berkas Foto
+$uploadDir = __DIR__ . '/uploads/';
+if (!is_dir($uploadDir)) {
+    // Buat folder uploads otomatis dengan CHMOD 755
+    mkdir($uploadDir, 0755, true);
+}
+
+if (!isset($_FILES['photo']) || $_FILES['photo']['error'] !== UPLOAD_ERR_OK) {
+    $errCode = isset($_FILES['photo']) ? $_FILES['photo']['error'] : 'FILE_NOT_SET';
+    echo json_encode([
+        "success" => false, 
+        "error" => "Berkas gambar tidak terdeteksi atau terjadi kesalahan transfer (Kode Error: $errCode)."
+    ]);
+    exit();
+}
+
+$fileTmp  = $_FILES['photo']['tmp_name'];
+$fileName = $_FILES['photo']['name'];
+$fileSize = $_FILES['photo']['size'];
+
+// Pembatasan Ukuran Maksimal Berkas (Maksimal 5 MB untuk efisiensi server)
+$maxSizeInBytes = 5 * 1024 * 1024; // 5 MB
+if ($fileSize > $maxSizeInBytes) {
+    echo json_encode([
+        "success" => false, 
+        "error" => "Ukuran file terlalu besar! Maksimal ukuran diperbolehkan adalah 5 Megabyte (5 MB)."
+    ]);
+    exit();
+}
+
+// Validasi Format Gambar / Mime-Type (Keamanan OWASP dari unggahan skrip berbahaya)
+$allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+if (!function_exists('finfo_open')) {
+    // Fallback jika ekstensi phpfinfo dinonaktifkan di Hostinger Anda
+    $ext = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
+    $allowedExts = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
+    if (!in_array($ext, $allowedExts)) {
+        echo json_encode([
+            "success" => false, 
+            "error" => "Ekstensi file tidak valid! Hanya diperbolehkan format JPG, PNG, WEBP, atau GIF."
+        ]);
+        exit();
+    }
+} else {
+    $finfo = finfo_open(FILEINFO_MIME_TYPE);
+    $mimeType = finfo_file($finfo, $fileTmp);
+    finfo_close($finfo);
+
+    if (!in_array($mimeType, $allowedTypes)) {
+        echo json_encode([
+            "success" => false, 
+            "error" => "Format file tidak didukung! Deteksi jenis berkas: $mimeType. Jurnal hanya menerima file gambar murni."
+        ]);
+        exit();
+    }
+}
+
+// 4. Proses Ekstraksi Sanitasi Nama File
+// Generate nama file acak yang unik menggunakan hash MD5 & Timestamp untuk menghindari tumpang tindih nama file (Sebab duplikasi data)
+$origExtension = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
+if (!in_array($origExtension, ['jpg', 'jpeg', 'png', 'webp', 'gif'])) {
+    $origExtension = 'jpg';
+}
+
+$uniqueFileName = 'img_' . md5(uniqid(microtime(), true) . '_' . rand(1, 9999)) . '_' . time() . '.' . $origExtension;
+$targetFilePath = $uploadDir . $uniqueFileName;
+
+// 5. Simpan File visual ke server Hostinger
+if (move_uploaded_file($fileTmp, $targetFilePath)) {
+    // Deteksi protokol web (http atau https) dan alamat domain Hostinger Anda secara otomatis
+    $protocol = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? "https://" : "http://";
+    $host = $_SERVER['HTTP_HOST'];
+    
+    // Cari relative path folder tempat script ini berada
+    $scriptName = $_SERVER['SCRIPT_NAME']; // Contoh: /tms/upload.php
+    $dirName = dirname($scriptName);       // Contoh: /tms
+    $dirPath = ($dirName === '/' || $dirName === '\\') ? '' : $dirName;
+    
+    // Satukan jadi domain penuh URL foto
+    $fileWebUrl = $protocol . $host . $dirPath . '/uploads/' . $uniqueFileName;
+
+    // Bersihkan double slashes jika ada kesalahan parsing path
+    $fileWebUrl = preg_replace('/([^:])(\/{2,})/', '$1/', $fileWebUrl);
+
+    echo json_encode([
+        "success" => true,
+        "url" => $fileWebUrl,
+        "filename" => $uniqueFileName,
+        "message" => "Foto berhasil diunggah dan disimpan permanen di server Hostinger."
+    ]);
+} else {
+    echo json_encode([
+        "success" => false, 
+        "error" => "Gagal memindahkan file temporer. Silakan periksa CHMOD/izin penulisan folder 'uploads/' di server Hostinger."
+    ]);
+}
+?>

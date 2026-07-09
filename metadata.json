@@ -1,0 +1,6 @@
+{
+  "name": "TMS-Web",
+  "description": "Tyre Management System - Web Platform for managing tyres, equipment, mounting, inspection, repairs, scrap, and KPIs with multi-company isolation.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
